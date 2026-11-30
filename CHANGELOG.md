@@ -1,5 +1,9 @@
 # Changelog — EDP-Logging
 
+## Archive batching — unreleased 0.1.0
+
+- Delegate count, byte and monotonic deadline arithmetic to the optional Persistence archive batch header.
+
 ## Shared CRC-32C — unreleased 0.1.0
 
 - Use the table-free EDP-Platform-Portable CRC-32C component for EDLG and EDLS, retaining previous finalized-block continuation and all wire bytes.

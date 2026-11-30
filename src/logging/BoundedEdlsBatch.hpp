@@ -2,7 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <limits>
+#include <ESPressio_Persistence_ArchiveBatch.hpp>
 #include <optional>
 #include <span>
 #include <type_traits>
@@ -183,10 +183,8 @@ namespace ESPressio::Logging {
         /// Indicates that a pending batch should be flushed at this coordinate.
         [[nodiscard]] bool IsDue(
             ESPressio::Clock::MonotonicTimestamp now) const noexcept {
-            return records_ == TMaximumRecords ||
-                   bytes_.Size() == EffectiveBodyBytes() ||
-                   now.Nanoseconds() - first_.Nanoseconds() >=
-                       static_cast<std::uint64_t>(dwell_.Nanoseconds());
+            // Pending first admission already proved that the deadline is representable.
+            return now >= *NextFlushDeadline();
         }
 
       public:
@@ -272,13 +270,11 @@ namespace ESPressio::Logging {
                 return Observe(EdlsBatchStatus::ClockRegressed);
             }
             if (records_ != 0U &&
-                (IsDue(now) || completeFrame.size() > EffectiveBodyBytes() - bytes_.Size())) {
+                (IsDue(now) || !Persistence::ArchiveBatch::Fits(bytes_.Size(), completeFrame.size(), EffectiveBodyBytes()))) {
                 return Observe(EdlsBatchStatus::FlushRequired);
             }
             if (records_ == 0U &&
-                now.Nanoseconds() >
-                    std::numeric_limits<std::uint64_t>::max() -
-                        static_cast<std::uint64_t>(dwell_.Nanoseconds())) {
+                !Persistence::ArchiveBatch::CanStart(now, dwell_)) {
                 return Observe(EdlsBatchStatus::ClockRangeExhausted);
             }
             if (bytes_.Append(
@@ -300,11 +296,8 @@ namespace ESPressio::Logging {
             if (records_ == 0U || recoveryRequired_) {
                 return std::nullopt;
             }
-            if (records_ == TMaximumRecords || bytes_.Size() == EffectiveBodyBytes()) {
-                return first_;
-            }
-            return ESPressio::Clock::MonotonicTimestamp::FromNanoseconds(
-                first_.Nanoseconds() + static_cast<std::uint64_t>(dwell_.Nanoseconds()));
+            return Persistence::ArchiveBatch::NextFlushDeadline(records_, TMaximumRecords,
+                bytes_.Size(), EffectiveBodyBytes(), first_, dwell_);
         }
 
         /// One bounded worker quantum: commit only when full or dwell has expired.
