@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <ESPressio_Platform_Portable_Crc32c.hpp>
 
 namespace ESPressio::Logging {
 
@@ -55,19 +56,9 @@ namespace ESPressio::Logging {
             std::span<const std::byte> bytes,
             std::uint32_t previous = 0U
         ) noexcept {
-            std::uint32_t crc = previous ^ 0xFFFFFFFFU;
-
-            for (const std::byte value : bytes) {
-                crc ^= static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(value));
-
-                for (std::uint8_t bit = 0U; bit < 8U; ++bit) {
-                    crc = (crc & 1U) != 0U
-                        ? (crc >> 1U) ^ 0x82F63B78U
-                        : crc >> 1U;
-                }
-            }
-
-            return crc ^ 0xFFFFFFFFU;
+            Platform::Portable::Crc32c checksum(previous);
+            checksum.Update(bytes);
+            return checksum.Value();
         }
 
         /// Stores one unsigned value in the fixed 32-bit little-endian wire format.

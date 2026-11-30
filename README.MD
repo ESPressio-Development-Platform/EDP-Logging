@@ -78,7 +78,7 @@ lib_deps =
     https://github.com/ESPressio-Development-Platform/EDP-Localisation.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Serialisation.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Platform.git#main
-    https://github.com/ESPressio-Development-Platform/EDP-Platform-Portable.git#main
+    https://github.com/ESPressio-Development-Platform/EDP-Platform-Portable.git#dcb0b0b0cdda689607a7fd396da748c9fb693c38
     https://github.com/ESPressio-Development-Platform/EDP-Persistence.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Persistence-ESP-IDF.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Platform-ESP-IDF.git#87f9a71918be0ac606b5acc2479204fbe45b77db
@@ -851,7 +851,7 @@ See [Architecture](./docs/ARCHITECTURE.MD), [Record Production Ownership](./docs
 The **default** `#include <ESPressio_Logging.hpp>` requires the **C++20 standard library only**. The following recursive tree describes opt-in activation; conditional dependencies are *not* imposed merely by installing EDP-Logging:
 
 ```text
-EDP-Logging [C++20 core; no mandatory EDP library]
+EDP-Logging [C++20 core; EDP-Platform-Portable supplies CRC-32C]
 ├── EDP-Clock [optional: temporal evidence, source records, admission or workers]
 │   ├── EDP-System
 │   └── EDP-Platform

@@ -1,8 +1,11 @@
 # EDP-Logging Dependency Graph
 
+The profiling working branch consumes the optional CRC-32C header from EDP-Platform-Portable at `dcb0b0b0cdda689607a7fd396da748c9fb693c38`. The header requires only the C++ standard library and uses four bytes per active calculation.
+
+
 Current release selection is the [19 November owner baseline](docs/DEPENDENCY-OWNER-BASELINE.MD#current-selected-owner-baseline--19-november-2026).
 The production closure remains conditional, with eleven direct domain
-owners and no mandatory dependency in the core package. All selected
+owners and one mandatory checksum header from EDP-Platform-Portable in the core package. All selected
 release builds and tests passed; dated pin snapshots below remain
 historical evidence.
 
@@ -16,7 +19,7 @@ For immutable EDLS successor publication on this working branch, select EDP-Pers
 
 At the 12 November checkpoint, the implementation's application-selected optional owner source contracts are publicly promoted on their respective **`main`** branches (all versions `0.1.0`): `EDP-Clock 9a27b12d5938dbd1cb26af541a489531a848ba25`, `EDP-Localisation 8b826f4c9becfa34eb3a885361f70033f8ff3f22`, `EDP-Serialisation f36e615720ce093a03482ae710afe129d031a551`, `EDP-Platform-Portable 267411bf319a269883d2273928ad19fc05e2f324`, `EDP-Memory 9c5a994eb1e101b80a6fb0e1357c0add0e3a38c4`, and `EDP-Threading 1c5ff530c7051d0ccb9480c9a46fbb3cd9424750`. These are independently read GitHub main heads, **not** pinned changes to every existing application's manifest. Post-Threading-main 10 November RPI400 detached `20261110T144522-0b07e433` **81/81 PASS** includes full selected Logging GCC/Clang host tests and all three Logging demo families' native PlatformIO Arduino/ESP-IDF compile/link. Actual physical relay and finite-throughput evidence predates these docs-only commits.
 
-The **default C++20 `ESPressio_Logging.hpp` remains dependency-free**; all owner imports above are conditional upon explicit opt-in headers and must be selected by the application and its real provider graph. `EDP-Serial` and `EDP-Serial-ESP-IDF` are published on their respective `main` branches. They participate in the optional application output and test fixtures described below. The Logging umbrella and package manifest have no Serial edge. The native G1 fixture pins `EDP-Platform-ESP-IDF` to `adc4164031016c200ad88d742fc4f05c86d66833` from the `mesh_v1` lineage. The managed batch demos use that snapshot for the native monotonic timebase and AtomicWord32 provider, which are absent from the audited Platform-ESP-IDF main. These are concrete application and fixture dependencies. The direct native EDP-Memory finite/Forever blocked waiter is still **not** certified under failed native relock ([Memory #16](https://github.com/ESPressio-Development-Platform/EDP-Memory/issues/16)); the selected producer uses `NoWait` and Threading/Clock owned bounded coordination, not that unsafe waiting path. Historical feature-branch references and 2 November failed older-main profiles elsewhere in this graph retain only their dated provenance.
+The **default C++20 `ESPressio_Logging.hpp` consumes the portable CRC-32C header**; all owner imports above are conditional upon explicit opt-in headers and must be selected by the application and its real provider graph. `EDP-Serial` and `EDP-Serial-ESP-IDF` are published on their respective `main` branches. They participate in the optional application output and test fixtures described below. The Logging umbrella and package manifest have no Serial edge. The native G1 fixture pins `EDP-Platform-ESP-IDF` to `adc4164031016c200ad88d742fc4f05c86d66833` from the `mesh_v1` lineage. The managed batch demos use that snapshot for the native monotonic timebase and AtomicWord32 provider, which are absent from the audited Platform-ESP-IDF main. These are concrete application and fixture dependencies. The direct native EDP-Memory finite/Forever blocked waiter is still **not** certified under failed native relock ([Memory #16](https://github.com/ESPressio-Development-Platform/EDP-Memory/issues/16)); the selected producer uses `NoWait` and Threading/Clock owned bounded coordination, not that unsafe waiting path. Historical feature-branch references and 2 November failed older-main profiles elsewhere in this graph retain only their dated provenance.
 
 ## Release-validation owner revisions — 13 November 2026
 
@@ -41,7 +44,7 @@ pump activates the same optional writer contract in the downstream direction.
 
 ## Current conditional dependency activation
 
-The root [README Dependencies tree](README.MD#dependencies) is the consuming-developer overview. The manifest has no mandatory EDP library dependencies; the default C++20 umbrella contains severity, attempt sequences, EDLG frame/reader, EDLS segment and instrumentation.
+The root [README Dependencies tree](README.MD#dependencies) is the consuming-developer overview. The manifest declares EDP-Platform-Portable for CRC-32C; the default C++20 umbrella contains severity, attempt sequences, EDLG frame/reader, EDLS segment and instrumentation.
 
 | Feature imported by the application | Conditional direct dependencies and owning contracts |
 | --- | --- |

@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ESPressio-Development-Platform/EDP-Platform-Portable
-          ref: main
+          ref: dcb0b0b0cdda689607a7fd396da748c9fb693c38
           path: EDP-Platform-Portable
       - name: Checkout EDP-System
         uses: actions/checkout@v4
@@ -157,7 +157,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ESPressio-Development-Platform/EDP-Platform-Portable
-          ref: main
+          ref: dcb0b0b0cdda689607a7fd396da748c9fb693c38
           path: EDP-Platform-Portable
       - name: G4 approved Field11 Field14 canonical CBOR JSON regression
         env:
@@ -263,7 +263,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ESPressio-Development-Platform/EDP-Platform-Portable
-          ref: main
+          ref: dcb0b0b0cdda689607a7fd396da748c9fb693c38
           path: EDP-Platform-Portable
       - name: Checkout EDP-BoundedTopology owner
         uses: actions/checkout@v4

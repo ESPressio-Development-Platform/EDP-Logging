@@ -15,5 +15,11 @@
   "license": "Apache-2.0",
   "frameworks": "*",
   "platforms": "*",
-  "dependencies": []
+  "dependencies": [
+    {
+      "name": "EDP-Platform-Portable",
+      "version": "https://github.com/ESPressio-Development-Platform/EDP-Platform-Portable.git#dcb0b0b0cdda689607a7fd396da748c9fb693c38",
+      "platforms": "*"
+    }
+  ]
 }

@@ -1,5 +1,10 @@
 # Changelog — EDP-Logging
 
+## Shared CRC-32C — unreleased 0.1.0
+
+- Use the table-free EDP-Platform-Portable CRC-32C component for EDLG and EDLS, retaining previous finalized-block continuation and all wire bytes.
+
+
 ## Authored Localisation walkthrough — unreleased 0.1.0
 
 - Replaced the README's catalogue-construction Python script with all raw Platform/application Localisation JSON file contents.

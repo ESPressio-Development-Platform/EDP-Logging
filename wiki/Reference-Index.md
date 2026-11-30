@@ -44,3 +44,5 @@ This repository-local Wiki index covers each maintained C++20 production header,
 - [logging/TrackedAdmissionCoordinator.hpp](Reference-logging-TrackedAdmissionCoordinator): owning declaration/source reference
 - [logging/TransactionalRecordQueue.hpp](Reference-logging-TransactionalRecordQueue): owning declaration/source reference
 - [logging/detail/ThreadingWaitSlot.hpp](Reference-logging-ThreadingWaitSlot): owning declaration/source reference
+
+CRC-32C arithmetic is provided by the portable checksum header. The owning format still defines the bytes covered and the stored field. See the [dependency graph](../DEPENDENCY_GRAPH.MD).

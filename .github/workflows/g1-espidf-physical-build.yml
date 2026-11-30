@@ -108,7 +108,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ESPressio-Development-Platform/EDP-Platform-Portable
-          ref: main
+          ref: dcb0b0b0cdda689607a7fd396da748c9fb693c38
           path: EDP-Platform-Portable
       - name: Prepare Python for PlatformIO
         uses: actions/setup-python@v5
