@@ -77,7 +77,7 @@ lib_deps =
     https://github.com/ESPressio-Development-Platform/EDP-BoundedTypes.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Localisation.git#0f75fa0ecdcbd7280d8332da129634d47f6cef64
     https://github.com/ESPressio-Development-Platform/EDP-Serialisation.git#main
-    https://github.com/ESPressio-Development-Platform/EDP-Platform.git#main
+    https://github.com/ESPressio-Development-Platform/EDP-Platform.git#baef885008f7dfd60023dff364c0b4a6f148dd86
     https://github.com/ESPressio-Development-Platform/EDP-Platform-Portable.git#dcb0b0b0cdda689607a7fd396da748c9fb693c38
     https://github.com/ESPressio-Development-Platform/EDP-Persistence.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Persistence-ESP-IDF.git#main
