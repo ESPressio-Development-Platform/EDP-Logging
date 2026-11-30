@@ -45,6 +45,28 @@ namespace {
         3U,2U,16U,128U,Vfs,FakeStorage>;
     using S=Logging::EdlsAcknowledgedStatus;
 
+    struct CandidateReadFault final {
+        Vfs& Files;
+        bool ShortRead;
+        bool IsFileStorageReady() const noexcept { return Files.IsFileStorageReady(); }
+        auto GetFileSize(Persist::FilePathView path) const noexcept { return Files.GetFileSize(path); }
+        auto ReplaceFile(Persist::FilePathView path, Persist::SourceBufferView source) noexcept {
+            return Files.ReplaceFile(path, source);
+        }
+        auto RemoveFile(Persist::FilePathView path) noexcept { return Files.RemoveFile(path); }
+        Persist::FileReadResult ReadFileAt(Persist::FilePathView path, Persist::StorageOffset offset,
+                                           Persist::DestinationBufferView destination) const noexcept {
+            if (path.Data()[4] == '0' && destination.Capacity > Logging::EdlsHeaderBytes) {
+                if (ShortRead) {
+                    --destination.Capacity;
+                    return Files.ReadFileAt(path, offset, destination);
+                }
+                return {Persist::FileReadStatus::IoFailure, 0U, 0U, {}};
+            }
+            return Files.ReadFileAt(path, offset, destination);
+        }
+    };
+
     void RunStrictAckTests() {
         char directory[]="/tmp/edls-strict-ack-XXXXXX";
         auto* root=::mkdtemp(directory);
@@ -102,6 +124,14 @@ namespace {
         assert(files.GetFileSize(path1.Value).Status==Persist::FileSizeStatus::Succeeded);
         assert(files.GetFileSize(path2.Value).Status==Persist::FileSizeStatus::Succeeded);
         ledger.failStore=false;
+        for (const bool shortRead : {false, true}) {
+            CandidateReadFault fault{files, shortRead};
+            Logging::PowerLossAcknowledgedEdls<3U,2U,16U,128U,CandidateReadFault,FakeStorage>
+                retry(fault,ledger,paths,ledgerKey.Value,id,7U);
+            assert(retry.Recover(scratch).Status == S::ProviderFailure);
+            assert(files.GetFileSize(path0.Value).Status == Persist::FileSizeStatus::Succeeded);
+            assert(writer.Read().AcknowledgedGeneration == 3U);
+        }
         assert(writer.Recover(scratch).Status==S::UnacknowledgedCandidateRemoved);
         const auto fourth=writer.Publish(frame,scratch);
         assert(fourth.Status==S::AcknowledgedAndRetired);

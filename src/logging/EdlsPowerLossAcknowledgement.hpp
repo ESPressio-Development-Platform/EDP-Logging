@@ -488,6 +488,12 @@ namespace ESPressio::Logging {
                                            found.Header.Generation == first - 1U)))) {
                     return {EdlsAcknowledgedStatus::ArchiveAmbiguous};
                 }
+                // A failed or short read cannot establish that this is a torn
+                // unacknowledged successor. Preserve it for a reliable retry.
+                if (found.Condition == EdlsSlotCondition::ProviderFailure)
+                    return {EdlsAcknowledgedStatus::ProviderFailure, ack, slot};
+                if (found.Condition == EdlsSlotCondition::SlotMismatch)
+                    return {EdlsAcknowledgedStatus::ArchiveAmbiguous, ack, slot};
                 candidate = slot;
                 olderCommitted = found.Condition == EdlsSlotCondition::Clean &&
                                  found.VerifiedFrames > 0U &&
