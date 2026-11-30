@@ -21,7 +21,7 @@ done
 python3 "$LOGGING/tests/hil/g7-littlefs-protected-rolling-espidf/generate_typed_fixture.py" \
     --localisation "$DEPENDENCIES/EDP-Localisation" \
     --output "$HERE/Arduino_IDE/src/generated"
-    EXTRA="-std=gnu++20 -O2 -I$DEPENDENCIES/EDP-Platform-ESP-IDF/src -I$LOGGING/src"
+    EXTRA="-std=gnu++20 -O2 -iquote$HERE/Arduino_IDE/src -I$DEPENDENCIES/EDP-Platform-ESP-IDF/src -I$LOGGING/src"
     for owner in Persistence Persistence-ESP-IDF Memory Platform Platform-Portable System BoundedTopology BoundedTypes Serialisation Localisation Clock Platform-ESP-IDF Threading Platform-FreeRTOS; do
         EXTRA="$EXTRA -I$DEPENDENCIES/EDP-$owner/src"
     done
