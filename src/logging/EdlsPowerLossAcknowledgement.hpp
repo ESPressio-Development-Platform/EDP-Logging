@@ -433,13 +433,8 @@ namespace ESPressio::Logging {
             if (evidence.Status != EdlsAcknowledgedStatus::Ready)
                 return evidence;
             const auto ack = evidence.AcknowledgedGeneration;
-            const auto countExpected = ack < TProtectedSlots
-                                           ? static_cast<std::size_t>(ack)
-                                           : TProtectedSlots;
-            const auto first = ack >= TProtectedSlots
-                                   ? ack - TProtectedSlots + 1U
-                                   : 1U;
-            std::array<bool, TProtectedSlots> observed{};
+            P::Detail::AcknowledgedGenerationWindow<TProtectedSlots> observed{};
+            const auto first = observed.First(ack);
             std::array<EdlsSlotInspection, TPhysicalSlots> before{};
             std::size_t candidate = TPhysicalSlots;
             bool olderCommitted = false;
@@ -466,11 +461,8 @@ namespace ESPressio::Logging {
                     found.Header.DeviceIdentifier == identity_ &&
                     found.Header.Generation >= first &&
                     found.Header.Generation <= ack) {
-                    const auto offset = static_cast<std::size_t>(
-                        found.Header.Generation - first);
-                    if (offset >= countExpected || observed[offset])
+                    if (!observed.Observe(ack, found.Header.Generation))
                         return {EdlsAcknowledgedStatus::ArchiveAmbiguous};
-                    observed[offset] = true;
                     if (found.Header.Generation == ack)
                         observedAckIncarnation = found.Header.RuntimeIncarnation;
                     continue;
@@ -496,9 +488,8 @@ namespace ESPressio::Logging {
                                  ack >= TProtectedSlots &&
                                  found.Header.Generation == first - 1U;
             }
-            for (std::size_t i = 0U; i < countExpected; ++i)
-                if (!observed[i])
-                    return {EdlsAcknowledgedStatus::ArchiveAmbiguous};
+            if (!observed.IsComplete(ack))
+                return {EdlsAcknowledgedStatus::ArchiveAmbiguous};
             // The ledger's incarnation binds to the LAST ACKed segment;
             // previous generations can legitimately belong to older boots.
             if (ack > 0U &&

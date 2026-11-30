@@ -10,7 +10,7 @@ historical evidence.
 
 A pinned [current G14 owner and manifest-branch baseline](docs/DEPENDENCY-OWNER-BASELINE.MD) documents directly relevant repository heads, source-import owners, branch mismatches and the exact limits of cross-repository coverage. [Optional G12 Serial output](docs/SERIAL-OUTPUT-INTEGRATION.MD) is a downstream Serial-to-Logging feature, not a default Logging dependency.
 
-For immutable EDLS successor publication on this working branch, select EDP-Persistence f22de00b92d2785cda897edd4d405ca08ce6c39d or a compatible descendant. Its archive byte operations require the application-selected EDP-Memory provider.
+For immutable EDLS successor publication on this working branch, select EDP-Persistence 110bf4df86d205d028b1f72253be139012fcc6b0 or a compatible descendant. Its archive byte operations require the application-selected EDP-Memory provider.
 
 ## Historical published-main dependency baseline — 12 November 2026
 
