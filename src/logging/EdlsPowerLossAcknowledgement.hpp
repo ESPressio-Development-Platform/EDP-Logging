@@ -280,13 +280,13 @@ namespace ESPressio::Logging {
                     slot.VerifiedPrefixBytes > slotCapacity)
                     return {EdlsAcknowledgedStatus::ByteCapacityExceeded, ack};
             }
-            const auto posted = PublishEdlsSuccessorIntoEmptySlotWithScratch<
+            const auto posted = Detail::PublishEdlsSuccessorBytes<
                 TPhysicalSlots,
                 TPayloadMaximum,
                 TSegmentMaximum,
                 TFileStorage,
                 TMaximumFrames,
-                TByteOperationsProvider>(
+                TByteOperationsProvider, true>(
                 *files_,
                 paths_,
                 identity_,

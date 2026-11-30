@@ -20,13 +20,19 @@ namespace {
         unsigned writes{0U}, removes{0U};
         bool failWrite{false}, torn{false}, failRemove{false}, crossDamage{false};
         bool damageProtectedAfterRemove{false};
+        bool replaceSurvivorIncarnation{false};
         bool failSize{false};
+        mutable unsigned slotZeroQueries{0U};
+        bool createZeroByteAtVacancyRecheck{false};
 
         static std::size_t idx(P::FilePathView p) noexcept {
             return static_cast<std::size_t>(p.Data()[4U]-'0');
         }
         bool IsFileStorageReady() const noexcept { return true; }
         P::FileSizeResult GetFileSize(P::FilePathView p) const noexcept {
+            if (createZeroByteAtVacancyRecheck && idx(p) == 0U && ++slotZeroQueries >= 3U) {
+                return {P::FileSizeStatus::Succeeded, P::StorageSize{0U}};
+            }
             if (failSize) {
                 return {P::FileSizeStatus::IoFailure, {}};
             }
@@ -70,6 +76,13 @@ namespace {
                         break;
                     }
                 }
+            }
+            if (replaceSurvivorIncarnation) {
+                const auto slot = (removed + 1U) % 3U;
+                L::EdlsHeader header{};
+                assert(L::ReadEdlsHeader(std::span(bytes[slot]).first(L::EdlsHeaderBytes), header) == L::EdlsHeaderStatus::Succeeded);
+                ++header.RuntimeIncarnation;
+                assert(L::WriteEdlsHeader(header, bytes[slot]) == L::EdlsHeaderStatus::Succeeded);
             }
             return P::FileRemoveStatus::Succeeded;
         }
@@ -210,6 +223,12 @@ namespace {
         assert(finish(refused).Status==Status::ArchiveAmbiguous);
         assert(refused.writes==before&&refused.removes==0U);
 
+        Store occupiedDuringPreflight{};
+        occupiedDuringPreflight.createZeroByteAtVacancyRecheck = true;
+        assert(publish(occupiedDuringPreflight).Status == Status::ArchiveAmbiguous);
+        assert(occupiedDuringPreflight.slotZeroQueries == 3U);
+        assert(occupiedDuringPreflight.writes == 0U && occupiedDuringPreflight.removes == 0U);
+
         Store noncontiguous{};
         noncontiguous.put(0U,1U);
         noncontiguous.put(1U,3U);
@@ -221,6 +240,12 @@ namespace {
         noncontiguous.bytes[1U][36U]^=std::byte{0x80U};
         noncontiguous.put(1U,UINT64_MAX);
         assert(publish(noncontiguous).Status==Status::GenerationExhausted);
+
+        Store replacedAfterRemoval{};
+        assert(publish(replacedAfterRemoval).Status == Status::PublishedWithinCapacity);
+        assert(publish(replacedAfterRemoval).Status == Status::PublishedWithinCapacity);
+        replacedAfterRemoval.replaceSurvivorIncarnation = true;
+        assert(publish(replacedAfterRemoval).Status == Status::RetirementUnconfirmed);
 
         Store damagedAfterRemoval{};
         assert(publish(damagedAfterRemoval).Status==Status::PublishedWithinCapacity);

@@ -776,34 +776,26 @@ namespace ESPressio::Logging {
         // provider's actual filesystem mutation and catches any damage.
         result.RetiredSlot = before.OldestSlot;
         result.Generation = before.NewestGeneration;
-        result.NativeRemove = storage.RemoveFile(paths[before.OldestSlot]);
-        if (result.NativeRemove != FileRemoveStatus::Succeeded) {
+        const auto retired = ESPressio::Persistence::Detail::RetireVerifiedOldest(
+            storage, paths, before.OldestSlot, [&](std::size_t slot) noexcept {
+                return Detail::VerifyEdlsPredecessorWithScratch<TPayloadMaximum>(
+                    storage, paths[slot], slot, before.Inspected.Slots[slot], scratch
+                ) == Detail::EdlsPredecessorVerificationResult::Verified;
+            });
+        result.NativeRemove = retired.Native;
+        using Disposition = ESPressio::Persistence::Detail::ImmutableRetirementStatus;
+        switch (retired.Status) {
+        case Disposition::ProviderRejected:
             result.Status = EdlsProtectedRollingStatus::RetirementRejected;
-            return result;
-        }
-        // This complete post-delete inspection already independently reads
-        // every retained segment and validates its EDLS header and every
-        // EDLG frame CRC. Repeating the same full read with
-        // VerifyEdlsProtectedPredecessors immediately afterwards cannot
-        // strengthen a caller-serialized result: there is no intervening
-        // storage mutation. Keep all pre-retirement CRC verification and
-        // perform this *post*-retirement validation exactly once.
-        const auto after = Detail::InspectProtectedRollingPlanWithScratch<
-            TPhysicalSlots,
-            TProtectedSlots,
-            TPayloadMaximum>(
-                storage,
-                paths,
-                scratch
-            );
-        if (after.Status != EdlsProtectedRollingStatus::NoPendingRetirement ||
-            after.Occupied != TProtectedSlots ||
-            after.NewestGeneration != before.NewestGeneration ||
-            after.OldestGeneration != before.OldestGeneration + 1U) {
+            break;
+        case Disposition::Retired:
+            result.Status = EdlsProtectedRollingStatus::RecoveredPendingRetirement;
+            break;
+        case Disposition::InvalidSlot:
+        case Disposition::Unconfirmed:
             result.Status = EdlsProtectedRollingStatus::RetirementUnconfirmed;
-            return result;
+            break;
         }
-        result.Status = EdlsProtectedRollingStatus::RecoveredPendingRetirement;
         return result;
     }
 
@@ -909,16 +901,17 @@ namespace ESPressio::Logging {
 
         // The existing successor owner handles exact EDLG framing, EDLS
         // header identity, new immutable filename and independent readback.
-        const auto posted = PublishEdlsSuccessorIntoEmptySlotWithScratch<
+        const auto posted = Detail::PublishEdlsSuccessorBytes<
             TPhysicalSlots,
             TPayloadMaximum,
-            TSlotMaximum, TStorage, 1U, TByteOperationsProvider>(
+            TSlotMaximum, TStorage, 1U, TByteOperationsProvider, true>(
                 storage,
                 paths,
                 deviceIdentifier,
                 runtimeIncarnation,
                 completeEdlg,
-                scratch
+                scratch,
+                &before.Inspected
             );
         result.NativeWrite = posted.Native;
         result.PublishedSlot = posted.Slot;
