@@ -130,6 +130,12 @@ namespace {
         assert(files.GetFileSize(path1.Value).Status==Persist::FileSizeStatus::Succeeded);
         assert(files.GetFileSize(path2.Value).Status==Persist::FileSizeStatus::Succeeded);
         ledger.failStore=false;
+        // An explicit truncation fact overrides even plausible exact byte counts.
+        ledger.reportsTruncated=true;
+        assert(writer.Read().Status==S::InvalidWatermark);
+        assert(writer.Recover(scratch).Status==S::InvalidWatermark);
+        assert(files.GetFileSize(path0.Value).Status==Persist::FileSizeStatus::Succeeded);
+        ledger.reportsTruncated=false;
         for (const bool shortRead : {false, true}) {
             CandidateReadFault fault{files, shortRead};
             Logging::PowerLossAcknowledgedEdls<3U,2U,16U,128U,CandidateReadFault,FakeStorage>

@@ -46,6 +46,7 @@ namespace {
         std::array<std::size_t,8U> sizes{};
         bool failStore{false};
         bool failRead{false};
+        bool reportsTruncated{false};
         bool tornValue{false};
         /// Models a provider accepting a write while returning different valid bytes.
         bool alterStoredIncarnation{false};
@@ -69,7 +70,8 @@ namespace {
             for(std::size_t j=0U;j<count;++j)
                 static_cast<std::byte*>(out.Address)[j]=bytes[i][j];
             return {P::KeyValueReadStatus::Succeeded,
-                static_cast<std::uint8_t>(P::ReadFact::AvailableDataSizeIsKnown),
+                static_cast<std::uint8_t>(static_cast<unsigned>(P::ReadFact::AvailableDataSizeIsKnown) |
+                    (reportsTruncated ? static_cast<unsigned>(P::ReadFact::WasTruncated) : 0U)),
                 count,P::StorageSize{sizes[i]}};
         }
         [[nodiscard]] P::KeyValueStoreStatus StoreValue(

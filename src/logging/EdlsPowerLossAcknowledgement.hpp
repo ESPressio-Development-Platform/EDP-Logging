@@ -383,7 +383,8 @@ namespace ESPressio::Logging {
                     native.Facts,
                     P::ReadFact::AvailableDataSizeIsKnown))
                 return {EdlsAcknowledgedStatus::ProviderFailure};
-            if (native.BytesTransferred != EdlsHeaderBytes ||
+            if (P::HasFact(native.Facts, P::ReadFact::WasTruncated) ||
+                native.BytesTransferred != EdlsHeaderBytes ||
                 native.AvailableDataSize.RawValue != EdlsHeaderBytes)
                 return {EdlsAcknowledgedStatus::InvalidWatermark};
             EdlsHeader decoded{};
