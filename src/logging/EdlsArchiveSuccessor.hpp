@@ -144,12 +144,22 @@ namespace ESPressio::Logging {
             // physical vacancy is independently rechecked below, and the newly
             // written segment is fully CRC-read back before returning success.
             // Public default remains the original fresh whole-archive scan.
-            const auto current = alreadyVerifiedInThisTransaction != nullptr
-                                     ? *alreadyVerifiedInThisTransaction
-                                     : InspectEdlsArchiveWithScratch<TSlots, TPayloadMaximum>(
-                                           storage,
-                                               paths,
-                                               callerScratch);
+            if constexpr (TRequireAbsent) {
+                if (alreadyVerifiedInThisTransaction == nullptr) {
+                    outcome.Status = EdlsSuccessorStatus::ArchiveAmbiguous;
+                    return outcome;
+                }
+            }
+            const auto& current = [&]() noexcept -> decltype(auto) {
+                if constexpr (TRequireAbsent) {
+                    // Strict callers already own the complete protected plan.
+                    return *alreadyVerifiedInThisTransaction;
+                } else {
+                    return alreadyVerifiedInThisTransaction != nullptr
+                        ? *alreadyVerifiedInThisTransaction
+                        : InspectEdlsArchiveWithScratch<TSlots, TPayloadMaximum>(storage, paths, callerScratch);
+                }
+            }();
 
             if (current.Condition != EdlsArchiveCondition::Unambiguous ||
                 current.NextGeneration == 0U) {

@@ -99,6 +99,12 @@ namespace {
         assert(scratch == originalScratch);
 
         assert(writer.Read().Status==S::MissingWatermark);
+        const std::array duplicated{path0.Value, path1.Value, path0.Value};
+        Strict invalidPaths(files, ledger, duplicated, ledgerKey.Value, id, 7U);
+        assert(invalidPaths.InitializeEmpty().Status == S::ArchiveAmbiguous);
+        assert(invalidPaths.Recover(scratch).Status == S::ArchiveAmbiguous);
+        assert(invalidPaths.Publish(frame, scratch).Status == S::ArchiveAmbiguous);
+        assert(ledger.stores == 0U);
         assert(writer.InitializeEmpty().Status==S::Initialized);
         assert(writer.Read().AcknowledgedGeneration==0U);
         assert(writer.Publish(frame,scratch).Status==S::AcknowledgedWithinCapacity);

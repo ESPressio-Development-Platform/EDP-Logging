@@ -530,6 +530,34 @@ namespace ESPressio::Logging {
             std::uint64_t NewestGeneration{0U};
         };
 
+        /// EDLS format facts consumed by the format-independent protected inspection.
+        template<std::size_t TPayloadMaximum>
+        struct EdlsProtectedFormat final {
+            template<class TStorage>
+            static EdlsSlotInspection InspectSegment(const TStorage& files,
+                ESPressio::Persistence::FilePathView path, std::size_t slot,
+                std::span<std::byte> scratch) noexcept {
+                return InspectEdlsSlotWithScratch<TPayloadMaximum>(
+                    files, path, static_cast<std::uint16_t>(slot), scratch);
+            }
+
+            static bool IsEmpty(const EdlsSlotInspection& slot) noexcept {
+                return slot.Condition == EdlsSlotCondition::Empty;
+            }
+
+            static bool IsComplete(const EdlsSlotInspection& slot) noexcept {
+                return slot.Condition == EdlsSlotCondition::Clean && slot.HasHeader && slot.VerifiedFrames > 0U;
+            }
+
+            static std::uint64_t Generation(const EdlsSlotInspection& slot) noexcept {
+                return slot.Header.Generation;
+            }
+
+            static bool SameArchive(const EdlsSlotInspection& lhs, const EdlsSlotInspection& rhs) noexcept {
+                return lhs.Header.DeviceIdentifier == rhs.Header.DeviceIdentifier;
+            }
+        };
+
         /// Verify unique contiguous histories, exact physical occupancy and
         /// stable cross-generation device identity before ANY mutation.
         /// @tparam TPhysicalSlots Number of fixed physical paths, including one successor reserve.
@@ -562,62 +590,30 @@ namespace ESPressio::Logging {
                 TPayloadMaximum,
                 TStorage>
                 result{};
-            result.Inspected = InspectEdlsArchiveWithScratch<
-                TPhysicalSlots,
-                TPayloadMaximum>(
-                    storage,
-                    paths,
-                    scratch
-                );
-
-            if (result.Inspected.Condition ==
-                EdlsArchiveCondition::GenerationExhausted) {
-                result.Status = EdlsProtectedRollingStatus::GenerationExhausted;
-                return result;
-            }
-            if (result.Inspected.Condition !=
-                EdlsArchiveCondition::Unambiguous) {
-                return result;
-            }
-
-            // Count only independently CRC-clean complete EDLS segments.
-            // A damaged or unidentified candidate remains an explicit blocker.
-            for (std::size_t slot = 0U; slot < TPhysicalSlots; ++slot) {
-                const auto &current = result.Inspected.Slots[slot];
-                if (current.Condition == EdlsSlotCondition::Empty) {
-                    // The historical reader also marks zero-length files as
-                    // Empty. Those are NOT proven never published; require
-                    // physical absence for a reusable free name.
-                    const auto measured = storage.GetFileSize(paths[slot]);
-                    if (measured.Status !=
-                        ESPressio::Persistence::FileSizeStatus::NotFound) {
-                        return result;
-                    }
-                    continue;
-                }
-                if (current.Condition != EdlsSlotCondition::Clean ||
-                    !current.HasHeader || current.VerifiedFrames == 0U) {
-                    return result;
-                }
-                const auto generation = current.Header.Generation;
-                if (result.Occupied == 0U ||
-                    generation < result.OldestGeneration) {
-                    result.OldestSlot = slot;
-                    result.OldestGeneration = generation;
-                }
-                if (generation > result.NewestGeneration) {
-                    result.NewestGeneration = generation;
-                }
-                ++result.Occupied;
-            }
-            if (result.Occupied > 0U &&
-                result.NewestGeneration - result.OldestGeneration !=
-                    result.Occupied - 1U) {
+            namespace PD = ESPressio::Persistence::Detail;
+            const auto history = PD::InspectProtectedHistory<TPhysicalSlots, EdlsProtectedFormat<TPayloadMaximum>>(
+                storage, paths, scratch, result.Inspected.Slots);
+            result.Occupied = history.Occupied;
+            result.OldestSlot = history.OldestSlot;
+            result.OldestGeneration = history.OldestGeneration;
+            result.NewestGeneration = history.NewestGeneration;
+            result.Inspected.NewestSlot = history.NewestSlot;
+            switch (history.Status) {
+            case PD::ProtectedInspectionStatus::Ready:
+                result.Inspected.Condition = EdlsArchiveCondition::Unambiguous;
+                result.Inspected.NextGeneration = history.NewestGeneration + 1U;
+                result.Status = EdlsProtectedRollingStatus::NoPendingRetirement;
+                break;
+            case PD::ProtectedInspectionStatus::Noncontiguous:
                 result.Status = EdlsProtectedRollingStatus::NoncontiguousHistory;
-                return result;
+                break;
+            case PD::ProtectedInspectionStatus::Exhausted:
+                result.Inspected.Condition = EdlsArchiveCondition::GenerationExhausted;
+                result.Status = EdlsProtectedRollingStatus::GenerationExhausted;
+                break;
+            case PD::ProtectedInspectionStatus::Ambiguous:
+                break;
             }
-
-            result.Status = EdlsProtectedRollingStatus::NoPendingRetirement;
             return result;
         }
 

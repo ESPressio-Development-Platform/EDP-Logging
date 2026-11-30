@@ -363,6 +363,8 @@ namespace ESPressio::Logging {
             namespace P = ESPressio::Persistence;
             if (!IsByteCapacityValid())
                 return {EdlsAcknowledgedStatus::InvalidByteCapacity};
+            if (!P::Detail::HasDistinctArchivePaths(paths_))
+                return {EdlsAcknowledgedStatus::ArchiveAmbiguous};
             if (!files_->IsFileStorageReady() ||
                 !watermark_->IsKeyValueStorageReady() ||
                 watermarkKey_.Data() == nullptr ||
