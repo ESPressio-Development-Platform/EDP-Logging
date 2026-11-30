@@ -69,13 +69,13 @@ build_unflags = -std=gnu++11 -std=gnu++14 -std=gnu++17
 build_flags = -std=gnu++20
 
 lib_deps =
-    https://github.com/ESPressio-Development-Platform/EDP-Logging.git#main
+    https://github.com/ESPressio-Development-Platform/EDP-Logging.git#44868b04689f05c6126aa56e181fb9f928bd8877
     https://github.com/ESPressio-Development-Platform/EDP-System.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Clock.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Memory.git#main
     https://github.com/ESPressio-Development-Platform/EDP-BoundedTopology.git#main
     https://github.com/ESPressio-Development-Platform/EDP-BoundedTypes.git#main
-    https://github.com/ESPressio-Development-Platform/EDP-Localisation.git#main
+    https://github.com/ESPressio-Development-Platform/EDP-Localisation.git#0f75fa0ecdcbd7280d8332da129634d47f6cef64
     https://github.com/ESPressio-Development-Platform/EDP-Serialisation.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Platform.git#main
     https://github.com/ESPressio-Development-Platform/EDP-Platform-Portable.git#dcb0b0b0cdda689607a7fd396da748c9fb693c38
