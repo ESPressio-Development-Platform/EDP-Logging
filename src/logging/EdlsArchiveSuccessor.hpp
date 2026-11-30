@@ -9,7 +9,7 @@
 
 #include <ESPressio_Persistence.hpp>
 #include <ESPressio_Platform_Portable_ByteOperations.hpp>
-#include <memory/ByteOperationsContract.hpp>
+#include <persistence/detail/ImmutableSegmentBytes.hpp>
 
 #include "EdlgFrameReader.hpp"
 #include "EdlsArchiveInspection.hpp"
@@ -213,45 +213,35 @@ namespace ESPressio::Logging {
         // The checked archive scan is complete before this scratch is
         // reused for immutable successor assembly; there is NO live borrow.
         auto buffer = callerScratch.first(EdlsHeaderBytes + completeEdlg.size() + sealBytes);
-        if (WriteEdlsHeader(
-            header,
-            buffer
-        ) != EdlsHeaderStatus::Succeeded) {
+        std::array<std::byte, EdlsHeaderBytes> prefix{};
+        if (WriteEdlsHeader(header, prefix) != EdlsHeaderStatus::Succeeded) {
             outcome.Status = EdlsSuccessorStatus::InvalidIdentityOrFrame;
             return outcome;
         }
-        TByteOperationsProvider{}.CopyBytes(
-            buffer.data() + EdlsHeaderBytes,
-            completeEdlg.data(),
-            completeEdlg.size()
-        );
-        const auto sealOffset = EdlsHeaderBytes + completeEdlg.size();
+        std::array<std::byte, sealBytes> seal{};
         if constexpr (TMaximumFrames > 1U) {
-            buffer[sealOffset] = std::byte{'E'};
-            buffer[sealOffset + 1U] = std::byte{'D'};
-            buffer[sealOffset + 2U] = std::byte{'L'};
-            buffer[sealOffset + 3U] = std::byte{'C'};
-            Detail::WriteEdlsLe(
-                buffer,
-                sealOffset + 4U,
-                frameCount,
-                4U
-            );
-            Detail::WriteEdlsLe(
-                buffer,
-                sealOffset + 8U,
-                completeEdlg.size(),
-                4U
-            );
-            const auto checksum = Detail::EdlgFrameCrc32C(buffer.first(sealOffset + 12U));
-            Detail::WriteEdlsLe(
-                buffer,
-                sealOffset + 12U,
-                checksum,
-                4U
-            );
+            seal[0] = std::byte{'E'};
+            seal[1] = std::byte{'D'};
+            seal[2] = std::byte{'L'};
+            seal[3] = std::byte{'C'};
+            Detail::WriteEdlsLe(seal, 4U, frameCount, 4U);
+            Detail::WriteEdlsLe(seal, 8U, completeEdlg.size(), 4U);
+            const auto prefixCrc = Detail::EdlgFrameCrc32C(prefix);
+            const auto payloadCrc = Detail::EdlgFrameCrc32C(completeEdlg, prefixCrc);
+            const auto checksum = Detail::EdlgFrameCrc32C(std::span(seal).first(12U), payloadCrc);
+            Detail::WriteEdlsLe(seal, 12U, checksum, 4U);
         }
-        const auto used = sealOffset + sealBytes;
+        const std::array parts{
+            SourceBufferView{prefix.data(), prefix.size()},
+            SourceBufferView{completeEdlg.data(), completeEdlg.size()},
+            SourceBufferView{seal.data(), seal.size()}
+        };
+        const TByteOperationsProvider bytes{};
+        if (!ESPressio::Persistence::Detail::AssembleImmutableSegment(bytes, parts, buffer)) {
+            outcome.Status = EdlsSuccessorStatus::InvalidIdentityOrFrame;
+            return outcome;
+        }
+        const auto used = buffer.size();
         outcome.Native = storage.ReplaceFile(
             paths[outcome.Slot],
                 SourceBufferView{buffer.data(), used});
@@ -280,11 +270,7 @@ namespace ESPressio::Logging {
         }
         // The exact size was verified and fits in caller scratch. The clean
         // inspection captured the complete successor, including any seal.
-        if (TByteOperationsProvider{}.CompareBytes(
-            callerScratch.data() + EdlsHeaderBytes,
-            completeEdlg.data(),
-            completeEdlg.size()
-        ) != ESPressio::Memory::ByteComparison::Equal) {
+        if (!ESPressio::Persistence::Detail::MatchesImmutableSegment(bytes, parts, buffer)) {
             outcome.Status = EdlsSuccessorStatus::ReadbackUnconfirmed;
             return outcome;
         }

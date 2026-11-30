@@ -10,6 +10,8 @@ historical evidence.
 
 A pinned [current G14 owner and manifest-branch baseline](docs/DEPENDENCY-OWNER-BASELINE.MD) documents directly relevant repository heads, source-import owners, branch mismatches and the exact limits of cross-repository coverage. [Optional G12 Serial output](docs/SERIAL-OUTPUT-INTEGRATION.MD) is a downstream Serial-to-Logging feature, not a default Logging dependency.
 
+For immutable EDLS successor publication on this working branch, select EDP-Persistence 1fc84caeaf57dfa3005eaf68fad004ad39375ee8 or a compatible descendant. Its archive byte operations require the application-selected EDP-Memory provider.
+
 ## Historical published-main dependency baseline — 12 November 2026
 
 At the 12 November checkpoint, the implementation's application-selected optional owner source contracts are publicly promoted on their respective **`main`** branches (all versions `0.1.0`): `EDP-Clock 9a27b12d5938dbd1cb26af541a489531a848ba25`, `EDP-Localisation 8b826f4c9becfa34eb3a885361f70033f8ff3f22`, `EDP-Serialisation f36e615720ce093a03482ae710afe129d031a551`, `EDP-Platform-Portable 267411bf319a269883d2273928ad19fc05e2f324`, `EDP-Memory 9c5a994eb1e101b80a6fb0e1357c0add0e3a38c4`, and `EDP-Threading 1c5ff530c7051d0ccb9480c9a46fbb3cd9424750`. These are independently read GitHub main heads, **not** pinned changes to every existing application's manifest. Post-Threading-main 10 November RPI400 detached `20261110T144522-0b07e433` **81/81 PASS** includes full selected Logging GCC/Clang host tests and all three Logging demo families' native PlatformIO Arduino/ESP-IDF compile/link. Actual physical relay and finite-throughput evidence predates these docs-only commits.
