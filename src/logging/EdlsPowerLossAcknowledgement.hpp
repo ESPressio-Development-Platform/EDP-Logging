@@ -185,18 +185,11 @@ namespace ESPressio::Logging {
                     encoded,
                     bytes) != EdlsHeaderStatus::Succeeded)
                 return {EdlsAcknowledgedStatus::InvalidWatermark};
-            if (watermark_->StoreValue(
-                    watermarkKey_,
-                    P::SourceBufferView{bytes.data(), bytes.size()}) !=
-                P::KeyValueStoreStatus::Succeeded)
+            const auto committed = P::Detail::CommitImmutableWatermark(
+                *watermark_, watermarkKey_, bytes, TByteOperationsProvider{});
+            if (!committed.IsVerified || !files_->IsFileStorageReady())
                 return {EdlsAcknowledgedStatus::WatermarkStoreRejected};
-            const auto checked = Read();
-            return checked.Status == EdlsAcknowledgedStatus::Ready &&
-                           checked.AcknowledgedGeneration == latest &&
-                           checked.AcknowledgedIncarnation == incarnation_
-                       ? checked
-                       : EdlsAcknowledgedObservation{
-                             EdlsAcknowledgedStatus::WatermarkStoreRejected};
+            return {EdlsAcknowledgedStatus::Ready, latest, TPhysicalSlots, incarnation_};
         }
 
         /// Strict two-provider commit order:
